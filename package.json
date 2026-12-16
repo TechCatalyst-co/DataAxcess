@@ -1,0 +1,19 @@
+{
+  "name": "dataaxcess",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @dataaxcess/api",
+    "dev:web": "npm run dev -w @dataaxcess/web",
+    "build:shared": "npm run build -w @dataaxcess/shared",
+    "build:api": "npm run build:shared && npm run build -w @dataaxcess/api",
+    "build:web": "npm run build:shared && npm run build -w @dataaxcess/web"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

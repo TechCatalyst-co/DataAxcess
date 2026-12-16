@@ -1,0 +1,31 @@
+# Netlify: static frontend (apps/web). API requests are proxied to Render so the
+# browser sees a single origin and the strict, __Host- session cookie keeps working.
+# The /api/* proxy is written at build time from the site's API_PROXY_URL env var
+# (scripts/write-netlify-redirects.mjs), so staging and production can differ.
+
+[build]
+  command = "npm ci --include=dev && npm run build:web && node scripts/write-netlify-redirects.mjs"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app fallback.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

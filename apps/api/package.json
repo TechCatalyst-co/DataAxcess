@@ -1,0 +1,34 @@
+{
+  "name": "@dataaxcess/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --conditions=development src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "db:seed": "tsx --conditions=development src/db/seed.ts",
+    "db:import-live-csv": "tsx --conditions=development src/db/import-live-csv.ts",
+    "db:validate-mongo": "tsx --conditions=development scripts/mongodb-validate.ts",
+    "db:seed:prod": "node dist/db/seed.js"
+  },
+  "dependencies": {
+    "@dataaxcess/shared": "*",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.0",
+    "@fastify/helmet": "^13.2.0",
+    "@fastify/rate-limit": "^11.2.2",
+    "argon2": "^0.45.2",
+    "dotenv": "^18.0.9",
+    "fast-xml-parser": "^5.12.0",
+    "fastify": "^5.12.8",
+    "mongoose": "^8.12.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.0"
+  }
+}
