@@ -89,6 +89,7 @@ invoiceSchema.index({ dateOfSale: 1 });
 invoiceSchema.index({ buyerType: 1 });
 invoiceSchema.index({ vin: 1 });
 invoiceSchema.index({ reportDate: 1 });
+invoiceSchema.index({ saleDate: 1 });
 
 export const appSettingSchema = new Schema(
   {

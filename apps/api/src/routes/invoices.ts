@@ -3,7 +3,14 @@ import { Readable } from "node:stream";
 import mongoose from "mongoose";
 import { createInvoiceSchema, updateInvoiceStatusSchema } from "@dataaxcess/shared";
 import { AppSetting, Invoice, Session, User } from "../db/schema.js";
-import { getInvoiceExpirationDays, invoiceExpirationCutoff, invoiceExpirationDate } from "../db/invoice-archive.js";
+import {
+  activeInvoiceFilter,
+  archivedInvoiceFilter,
+  getInvoiceExpirationDays,
+  invoiceAgeDate,
+  invoiceExpirationCutoff,
+  invoiceExpirationDate,
+} from "../db/invoice-archive.js";
 import { requireAuth, requireRole, requireRoles } from "./auth.js";
 
 type InvoiceQuery = { q?: string; page?: string; pageSize?: string };
@@ -371,7 +378,7 @@ export async function registerInvoiceRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const expirationDays = await getInvoiceExpirationDays();
     const cutoff = invoiceExpirationCutoff(new Date(), expirationDays);
-    return listInvoices(request, reply, { reportDate: { $lte: cutoff } }, true, expirationDays);
+    return listInvoices(request, reply, archivedInvoiceFilter(cutoff), true, expirationDays);
   });
 
   app.put<{ Body: unknown }>("/api/invoices/expiration-threshold", {
@@ -398,7 +405,7 @@ export async function registerInvoiceRoutes(app: FastifyInstance) {
     const query = request.query.q?.trim().slice(0, 100) ?? "";
     const expirationDays = await getInvoiceExpirationDays();
     const cutoff = invoiceExpirationCutoff(new Date(), expirationDays);
-    const where = { reportDate: { $gt: cutoff }, ...searchFilter(query) };
+    const where = { $and: [activeInvoiceFilter(cutoff), searchFilter(query)] };
     const cursor = Invoice.find(where)
       .select(EXPORT_COLUMNS.map(([field]) => field).join(" "))
       .sort({ saleDate: -1, _id: -1 })
@@ -439,7 +446,7 @@ export async function registerInvoiceRoutes(app: FastifyInstance) {
   }, async (request, reply) => {
     const expirationDays = await getInvoiceExpirationDays();
     const cutoff = invoiceExpirationCutoff(new Date(), expirationDays);
-    return listInvoices(request, reply, { reportDate: { $gt: cutoff } }, false, expirationDays);
+    return listInvoices(request, reply, activeInvoiceFilter(cutoff), false, expirationDays);
   });
 }
 
@@ -502,7 +509,7 @@ async function listInvoices(
       return reply.code(400).send({ error: "Invalid pagination parameters" });
     }
 
-    const where: Record<string, unknown> = { ...lifecycleFilter, ...searchFilter(query) };
+    const where = { $and: [lifecycleFilter, searchFilter(query)] };
 
     const total = await Invoice.countDocuments(where);
     const rows = await Invoice.find(where)
@@ -515,6 +522,7 @@ async function listInvoices(
     return {
       items: rows.map((row: any) => {
         const reportDate = new Date(row.reportDate);
+        const ageDate = invoiceAgeDate(row);
         return {
           invoiceNumber: row._id,
           vin: row.vin,
@@ -529,7 +537,7 @@ async function listInvoices(
           verified: row.verified,
           ...(includeDates ? {
             createdAt: reportDate.toISOString(),
-            expiresAt: invoiceExpirationDate(reportDate, expirationDays).toISOString(),
+            expiresAt: invoiceExpirationDate(ageDate, expirationDays).toISOString(),
           } : {}),
         };
       }),

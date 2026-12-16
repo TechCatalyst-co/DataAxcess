@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { XMLBuilder } from "fast-xml-parser";
 import mongoose from "mongoose";
 import { vinSchema } from "@dataaxcess/shared";
-import { getInvoiceExpirationDays, invoiceExpirationCutoff } from "../db/invoice-archive.js";
+import { activeInvoiceFilter, getInvoiceExpirationDays, invoiceExpirationCutoff } from "../db/invoice-archive.js";
 import { User, Invoice } from "../db/schema.js";
 
 type SalesQuery = { vin?: string; format?: string; user?: string; password?: string };
@@ -75,7 +75,7 @@ export async function registerSalesApiRoutes(app: FastifyInstance) {
       const expirationDays = await getInvoiceExpirationDays();
       const cutoff = invoiceExpirationCutoff(new Date(), expirationDays);
       const invoice: any = await Invoice.findOneAndUpdate(
-        { vin: parsedVin.data, reportDate: { $gt: cutoff } },
+        { $and: [{ vin: parsedVin.data }, activeInvoiceFilter(cutoff)] },
         {
           $set: { verified: "Yes" },
           $push: {

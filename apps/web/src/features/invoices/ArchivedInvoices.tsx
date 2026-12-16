@@ -166,7 +166,7 @@ export function ArchivedInvoices() {
           <div className="expiration-modal-header">
             <div>
               <h2 id="expiration-modal-title">Invoice expiration period</h2>
-              <p id="expiration-modal-description">Set how long invoices stay active before they are archived.</p>
+              <p id="expiration-modal-description">Invoices older than this are archived automatically, counted from the sale date (or the creation date when there is none).</p>
             </div>
             <button type="button" className="expiration-modal-close" aria-label="Close expiration settings" onClick={closeThresholdDialog} disabled={savingThreshold}>×</button>
           </div>
@@ -174,7 +174,7 @@ export function ArchivedInvoices() {
             <label className="expiration-modal-label" htmlFor="expiration-threshold-days">Invoices expire after</label>
             <div className="expiration-modal-input-row">
               <input autoFocus id="expiration-threshold-days" type="number" name="days" min="1" max="3650" required value={thresholdDraft} onChange={(event) => setThresholdDraft(event.target.value)} />
-              <span>days after creation</span>
+              <span>days after the sale date</span>
             </div>
             <p className="expiration-modal-note">This applies to existing invoices too. Invoices within the new period return to the active list.</p>
             {thresholdError && <p className="expiration-modal-error" role="alert">{thresholdError}</p>}
