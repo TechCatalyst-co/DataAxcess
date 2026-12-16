@@ -64,6 +64,8 @@ export const ClearanceDashboard: React.FC<{ onViewAllInvoices?: () => void }> = 
   const paddingY = 20
   const availableWidth = chartWidth - paddingX * 2
   const availableHeight = chartHeight - paddingY * 2
+  const labelHeight = 22
+  const currentPeriod = new Date().toISOString().slice(0, 7)
   const maxVal = trendData.length > 0 ? Math.max(1, ...trendData.map((pt) => pt.value)) : 100
 
   const getCoordinates = (index: number, value: number) => {
@@ -256,8 +258,8 @@ export const ClearanceDashboard: React.FC<{ onViewAllInvoices?: () => void }> = 
           <div className="w-full relative mt-2">
             {trendData.length > 0 ? (
               <svg
-                viewBox={`0 0 ${chartWidth} ${chartHeight}`}
-                className="w-full h-44 overflow-visible"
+                viewBox={`0 0 ${chartWidth} ${chartHeight + labelHeight}`}
+                className="w-full h-auto overflow-visible"
               >
                 <line
                   x1={paddingX}
@@ -294,7 +296,7 @@ export const ClearanceDashboard: React.FC<{ onViewAllInvoices?: () => void }> = 
                   const coord = getCoordinates(idx, pt.value)
                   const isAct = pt.isActive
                   return (
-                    <g key={pt.month}>
+                    <g key={pt.period}>
                       <circle
                         cx={coord.x}
                         cy={coord.y}
@@ -306,6 +308,16 @@ export const ClearanceDashboard: React.FC<{ onViewAllInvoices?: () => void }> = 
                         onMouseEnter={() => setHoveredTrend(pt)}
                         onMouseLeave={() => setHoveredTrend(null)}
                       />
+                      <text
+                        x={coord.x}
+                        y={chartHeight + 14}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fontWeight={isAct ? 700 : 500}
+                        fill={isAct ? '#334155' : '#94a3b8'}
+                      >
+                        {pt.month}
+                      </text>
                     </g>
                   )
                 })}
@@ -319,19 +331,10 @@ export const ClearanceDashboard: React.FC<{ onViewAllInvoices?: () => void }> = 
             {hoveredTrend && (
               <div className="absolute top-1 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[11px] px-2.5 py-1 pointer-events-none">
                 {hoveredTrend.month}: {hoveredTrend.value}
+                {hoveredTrend.period === currentPeriod ? ' (month to date)' : ''}
               </div>
             )}
 
-            <div className="flex justify-between items-center px-4 mt-1 text-[10px] font-medium text-slate-400 tracking-tight">
-              {trendData.map((pt) => (
-                <span
-                  key={pt.month}
-                  className={pt.isActive ? 'text-slate-700 font-bold' : 'text-slate-400'}
-                >
-                  {pt.month}
-                </span>
-              ))}
-            </div>
           </div>
         </div>
 

@@ -47,6 +47,8 @@ export interface ClearanceMetrics {
 // ============================================================================
 
 export interface TrendDataPoint {
+  /** Calendar month key, YYYY-MM. Unique across years. */
+  period: string
   month: string
   value: number
   isActive?: boolean

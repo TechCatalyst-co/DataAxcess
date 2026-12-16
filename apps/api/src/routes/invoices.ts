@@ -95,11 +95,32 @@ export async function registerInvoiceRoutes(app: FastifyInstance) {
       verifiedInvoices,
       pendingInvoices: totalInvoices - verifiedInvoices,
       clearanceAccuracyPercentage,
-      trendData: (dashboard?.trend ?? []).map((point) => ({
-        month: monthNames[Number(point._id.slice(5, 7)) - 1] ?? "",
-        value: point.count,
-        isActive: point._id === latestMonth,
-      })),
+      trendData: (() => {
+        // Fill months with no sales between the first and last month that have data,
+        // so the x-axis is a continuous timeline instead of skipping empty months.
+        const trend = dashboard?.trend ?? [];
+        if (trend.length === 0) return [];
+        const counts = new Map(trend.map((point) => [point._id, point.count]));
+        const spansYears = trend[0]._id.slice(0, 4) !== trend[trend.length - 1]._id.slice(0, 4);
+        const points: { period: string; month: string; value: number; isActive: boolean }[] = [];
+        let year = Number(trend[0]._id.slice(0, 4));
+        let month = Number(trend[0]._id.slice(5, 7));
+        const lastKey = trend[trend.length - 1]._id;
+        for (;;) {
+          const period = `${year}-${String(month).padStart(2, "0")}`;
+          const name = monthNames[month - 1];
+          points.push({
+            period,
+            month: spansYears ? `${name} ${String(year).slice(2)}` : name,
+            value: counts.get(period) ?? 0,
+            isActive: period === latestMonth,
+          });
+          if (period === lastKey) break;
+          month += 1;
+          if (month > 12) { month = 1; year += 1; }
+        }
+        return points;
+      })(),
       accuracy: { statusBadge: clearanceAccuracyPercentage >= 95 ? "TARGET MET" : "TARGET NOT MET", items: accuracyItems },
       recentActivity: (dashboard?.activity ?? []).map((row) => ({
         invoiceId: row._id,
