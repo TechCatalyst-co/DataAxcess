@@ -18,8 +18,8 @@ const apply = args.includes("--apply");
 const checkTarget = apply || args.includes("--check-target");
 const usersPath = getArg("--users");
 const productsPath = getArg("--products");
-if (!usersPath || !productsPath) {
-  console.error("Usage: npm run db:import-live-csv -w @dataaxcess/api -- --users <tbl_user.csv> --products <tbl_product.csv> [--apply]");
+if (!productsPath) {
+  console.error("Usage: npm run db:import-live-csv -w @dataaxcess/api -- --products <tbl_product.csv> [--users <tbl_user.csv>] [--apply]");
   process.exitCode = 1;
 } else {
   const analystMap = new Map<string, string>([
@@ -121,7 +121,7 @@ if (!usersPath || !productsPath) {
   };
 
   try {
-    const userRows = await parseCsv(usersPath, ["user", "pass", "status"]);
+    const userRows = usersPath ? await parseCsv(usersPath, ["user", "pass", "status"]) : [];
     const productRows = await parseCsv(productsPath, ["Invoice", "VIN", "Year", "Make", "Model"]);
     const preparedUsers = userRows.map((row, index) => {
       const username = clean(row.user);
@@ -284,7 +284,7 @@ if (!usersPath || !productsPath) {
       }
     }
     report.warnings = warnings();
-    report.warnings.push("Passwords are converted to Argon2id hashes without changing their values; plaintext passwords are never printed.");
+    if (usersPath) report.warnings.push("Passwords are converted to Argon2id hashes without changing their values; plaintext passwords are never printed.");
     report.skipped.push(...failures);
     console.log(JSON.stringify({ ...report, ...(apply ? { imported: { users: importedUsers, invoices: importedInvoices }, reportDate: importTime.toISOString() } : {}) }, null, 2));
     if (skipped.length || failures.length) process.exitCode = 1;
